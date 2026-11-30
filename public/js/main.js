@@ -11,7 +11,7 @@ const hookRegionSorter = () => {
             } else {
                 url.searchParams.delete('region');
             }
-            
+
             window.location.href = url.toString();
         });
     }
@@ -29,65 +29,194 @@ const hookSeasonSorter = () => {
             } else {
                 url.searchParams.delete('season');
             }
-            
+
             window.location.href = url.toString();
         });
     }
 };
 
-const hookTrainsCatalog = async () => {
+
+
+// Load trains with search, filters, sorting and pagination
+const hookTrainsCatalog = () => {
     const listEl = document.getElementById('trains-list');
     const templateEl = document.getElementById('train-card-template');
     const loadingEl = document.getElementById('trains-loading');
     const errorEl = document.getElementById('trains-error');
+    const emptyEl = document.getElementById('trains-empty');
 
-    if (!listEl || !templateEl) {
+    const formEl = document.getElementById('trains-filter-form');
+    const previousBtn = document.getElementById('trains-previous');
+    const nextBtn = document.getElementById('trains-next');
+    const pageInfoEl = document.getElementById('trains-page-info');
+    const paginationEl = document.getElementById('trains-pagination');
+
+    if (!listEl || !templateEl || !formEl) {
         return;
     }
 
-    try {
-        const response = await fetch('/api/trains');
-        if (!response.ok) {
-            throw new Error(`Failed to load trains (${response.status})`);
+    let currentPage = 1;
+    let totalPages = 1;
+
+    const loadTrains = async (page = 1) => {
+        currentPage = page;
+
+        if (loadingEl) loadingEl.hidden = false;
+        if (errorEl) errorEl.hidden = true;
+        if (emptyEl) emptyEl.hidden = true;
+        if (paginationEl) paginationEl.hidden = true;
+
+        listEl.replaceChildren();
+
+        try {
+            const formData = new FormData(formEl);
+            const params = new URLSearchParams();
+
+            formData.forEach((value, key) => {
+                const cleanValue = String(value).trim();
+
+                if (cleanValue !== '') {
+                    params.set(key, cleanValue);
+                }
+            });
+
+            params.set('page', String(currentPage));
+
+            const response = await fetch(`/api/trains?${params.toString()}`);
+
+            if (!response.ok) {
+                let errorData = {};
+
+                try {
+                    errorData = await response.json();
+                } catch {
+                    // Keep the default error object if the response is not valid JSON.
+                }
+
+                throw new Error(errorData.error || `Failed to load trains (${response.status})`);
+            }
+
+            const payload = await response.json();
+
+            if (!Array.isArray(payload.data) || !payload.pagination) {
+                throw new Error('Invalid response received from the trains API.');
+            }
+
+            const trains = payload.data;
+            const pagination = payload.pagination;
+
+            totalPages = Number(pagination.totalPages) || 0;
+
+            if (trains.length === 0) {
+                if (emptyEl) {
+                    emptyEl.hidden = false;
+                }
+            } else {
+                const fragment = document.createDocumentFragment();
+
+                trains.forEach((train) => {
+                    const card = templateEl.content.cloneNode(true);
+                    const imageEl = card.querySelector('[data-field="image"]');
+
+                    if (imageEl) {
+                        if (train.imageUrl) {
+                            imageEl.src = train.imageUrl;
+                        } else {
+                            imageEl.removeAttribute('src');
+                        }
+
+                        imageEl.alt = train.imageAlt || `${train.name} train`;
+                    }
+
+                    const setField = (field, value) => {
+                        const element = card.querySelector(
+                            `[data-field="${field}"]`
+                        );
+
+                        if (element) {
+                            element.textContent = value ?? '';
+                        }
+                    };
+
+                    setField('name', train.name);
+                    setField('operator', train.operator);
+                    setField('type', train.type);
+                    setField('speed', `${train.maxSpeedKmh ?? 'N/A'} km/h`);
+                    setField('seats', `${train.capacity ?? 'N/A'} seats`);
+                    setField('power', train.powerSource);
+                    setField('description', train.description);
+                    setField('best-for', train.bestFor);
+
+                    fragment.appendChild(card);
+                });
+
+                listEl.replaceChildren(fragment);
+            }
+
+            if (pageInfoEl) {
+                const displayedTotalPages = Math.max(totalPages, 1);
+
+                pageInfoEl.textContent =
+                    `Page ${pagination.page} of ${displayedTotalPages} (${pagination.totalItems} trains)`;
+            }
+
+            if (previousBtn) {
+                previousBtn.disabled = !pagination.hasPreviousPage;
+            }
+
+            if (nextBtn) {
+                nextBtn.disabled = !pagination.hasNextPage;
+            }
+
+            if (paginationEl) {
+                paginationEl.hidden = totalPages <= 1;
+            }
+
+        } catch (error) {
+            console.error('Failed to load trains:', error);
+
+            if (errorEl) {
+                errorEl.hidden = false;
+                errorEl.textContent =
+                    error.message || 'Unable to load trains right now. Please try again.';
+            }
+
+        } finally {
+            if (loadingEl) loadingEl.hidden = true;
         }
+    };
 
-        const payload = await response.json();
-        const trains = payload.trains || [];
-        const fragment = document.createDocumentFragment();
+    formEl.addEventListener('submit', (event) => {
+        event.preventDefault();
+        loadTrains(1);
+    });
 
-        trains.forEach((train) => {
-            const card = templateEl.content.cloneNode(true);
-            const imageEl = card.querySelector('[data-field="image"]');
+    formEl.addEventListener('reset', () => {
+        window.setTimeout(() => {
+            loadTrains(1);
+        }, 0);
+    });
 
-            imageEl.src = train.imageUrl;
-            imageEl.alt = train.imageAlt || `${train.name} train`;
-
-            card.querySelector('[data-field="name"]').textContent = train.name;
-            card.querySelector('[data-field="operator"]').textContent = train.operator;
-            card.querySelector('[data-field="type"]').textContent = train.type;
-            card.querySelector('[data-field="speed"]').textContent = `${train.maxSpeedKmh} km/h`;
-            card.querySelector('[data-field="seats"]').textContent = `${train.capacity} seats`;
-            card.querySelector('[data-field="power"]').textContent = train.powerSource;
-            card.querySelector('[data-field="description"]').textContent = train.description;
-            card.querySelector('[data-field="best-for"]').textContent = train.bestFor;
-
-            fragment.appendChild(card);
+    if (previousBtn) {
+        previousBtn.addEventListener('click', () => {
+            if (currentPage > 1) {
+                loadTrains(currentPage - 1);
+            }
         });
-
-        listEl.replaceChildren(fragment);
-        if (loadingEl) {
-            loadingEl.hidden = true;
-        }
-    } catch (error) {
-        if (loadingEl) {
-            loadingEl.hidden = true;
-        }
-        if (errorEl) {
-            errorEl.hidden = false;
-            errorEl.textContent = 'Unable to load trains right now. Please try again in a moment.';
-        }
     }
+
+    if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+            if (currentPage < totalPages) {
+                loadTrains(currentPage + 1);
+            }
+        });
+    }
+
+    loadTrains();
 };
+
+
 
 const hookTripSchedules = () => {
     const sectionEl = document.getElementById('trip-schedules');
