@@ -17,3 +17,15 @@ export async function getPaginatedTrips({ filter = {},page = 1, limit = 10, sort
 export async function getTripById(id) {
   return trip.findOne({ id }).lean();
 }
+
+export async function updateTrip(id, data) {
+  return trip.findOneAndUpdate(
+    { id },
+    { $set: data },
+    { new: true, runValidators: true }
+  ).lean();
+}
+
+export async function deleteTrip(id) {
+  return trip.findOneAndDelete({ id }).lean();
+}
