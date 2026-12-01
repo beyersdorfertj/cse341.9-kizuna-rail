@@ -374,6 +374,14 @@ const hookTripAdmin = async () => {
   const schedulesEl = document.getElementById("trip-admin-schedules");
   const cancelButton = document.getElementById("trip-admin-cancel");
   const scheduleDataEl = document.getElementById("trip-admin-schedule-data");
+  const controls = document.getElementById("pagination-controls");
+  const pageInfo = document.getElementById("page-info");
+  const prevPageButton = document.getElementById("prev-page");
+  const nextPageButton = document.getElementById("next-page");
+
+  const PAGE_SIZE = 10;
+  let currentPage = 1;
+  let totalPages = 1;
 
   if (!listEl || !form || !messageEl) return;
 
@@ -488,22 +496,58 @@ const hookTripAdmin = async () => {
     form.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const loadTrips = async () => {
-    const response = await fetch("/api/trips?limit=50");
+  const loadTrips = async (page = currentPage) => {
+    const response = await fetch(
+      `/api/trips?page=${page}&limit=${PAGE_SIZE}`,
+    );
 
     if (!response.ok) {
       throw new Error(`Failed to load trips (${response.status}).`);
     }
 
-    const { data } = await response.json();
+    const result = await response.json();
 
-    if (!Array.isArray(data)) {
-      throw new Error("Expected a list of trips from the API.");
+    if (!Array.isArray(result.data) || !result.pagination) {
+      throw new Error("Expected paginated trip data from the API.");
     }
 
-    trips = data;
+    trips = result.data;
+    currentPage = result.pagination.page;
+    totalPages = result.pagination.totalPages;
+
     renderTrips();
+
+    if (controls) controls.hidden = false;
+    if (pageInfo) {
+      pageInfo.textContent = `Page ${currentPage} of ${Math.max(totalPages, 1)}`;
+    }
+    if (prevPageButton) {
+      prevPageButton.disabled = !result.pagination.hasPreviousPage;
+    }
+    if (nextPageButton) {
+      nextPageButton.disabled = !result.pagination.hasNextPage;
+    }
   };
+
+  prevPageButton?.addEventListener("click", async () => {
+    if (currentPage <= 1) return;
+
+    try {
+      await loadTrips(currentPage - 1);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  });
+
+  nextPageButton?.addEventListener("click", async () => {
+    if (currentPage >= totalPages) return;
+
+    try {
+      await loadTrips(currentPage + 1);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  });
 
   listEl.addEventListener("click", async (event) => {
     const button = event.target.closest("button[data-action]");
