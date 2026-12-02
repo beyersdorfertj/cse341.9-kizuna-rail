@@ -627,6 +627,50 @@
 /**
  * @openapi
  * /api/users/{id}:
+ *   get:
+ *     summary: Get one user
+ *     description: Admins can read any user. Other users can read only their own account. Password hashes are never returned.
+ *     tags:
+ *       - Users
+ *     security:
+ *       - sessionCookie: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/UserId'
+ *     responses:
+ *       '200':
+ *         description: The user.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/User'
+ *       '400':
+ *         description: Invalid user ID.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *             example:
+ *               error: Invalid user ID
+ *       '401':
+ *         $ref: '#/components/responses/Unauthorized'
+ *       '403':
+ *         description: Not allowed to read this user.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *             example:
+ *               error: Forbidden
+ *       '404':
+ *         description: User not found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *             example:
+ *               error: User not found
+ *       '500':
+ *         $ref: '#/components/responses/InternalError'
  *   put:
  *     summary: Update a user
  *     description: Admins can update any user. Other users can update only their own account and cannot change role. Only displayName, username, email and role are accepted.

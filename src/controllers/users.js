@@ -171,6 +171,32 @@ export async function getUsers(req, res) {
     }
 }
 
+export async function getUser(req, res) {
+    try {
+        const { id } = req.params;
+
+        if (!OBJECT_ID_PATTERN.test(id)) {
+            return res.status(400).json({ error: 'Invalid user ID' });
+        }
+
+        if (!canManageUser(req.session.user, id)) {
+            return res.status(403).json({ error: 'Forbidden' });
+        }
+
+        const user = await getUserById(id);
+
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        const { passwordHash, ...safeUser } = user;
+        return res.status(200).json(safeUser);
+    } catch (error) {
+        console.error('Failed to retrieve user:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+}
+
 export async function updateUser(req, res) {
     try {
         const { id } = req.params;
