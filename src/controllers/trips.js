@@ -11,11 +11,14 @@ import { getDb } from "../db/connect.js";
 const ALLOWED_SORT = ["name", "distance", "region", "bestSeason"];
 const ALLOWED_ORDER = ["asc", "desc"];
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 // GET /api/trips
 export async function getAllTrips(req, res) {
   const errors = [];
 
-  const { page = 1, limit = 10, sort = "name", order = "asc", region, season } = req.query;
+  const { page = 1, limit = 10, sort = "name", order = "asc", region, season, q } = req.query;
 
   if (!Number.isInteger(Number(page)) || Number(page) < 1) {
     errors.push({ field: 'page', message: "page must be a positive integer." });
@@ -29,6 +32,9 @@ export async function getAllTrips(req, res) {
   if (!ALLOWED_ORDER.includes(order)) {
     errors.push({ field: 'order', message: "Sort order must be 'asc' or 'desc'." });
   }
+  if (q !== undefined && typeof q !== 'string') {
+    errors.push({ field: 'q', message: "Search keyword must be a string." });
+  }
 
   if (errors.length > 0) {
     return res.status(400).json({ errors });
@@ -39,6 +45,21 @@ export async function getAllTrips(req, res) {
   const filter = {};
   if (region) filter.region = String(region);
   if (season) filter.bestSeason = String(season);
+
+  const keyword = typeof q === 'string' ? q.trim() : '';
+  if (keyword) {
+    const searchRegex = new RegExp(escapeRegex(keyword), 'i');
+    filter.$or = [
+      { id: searchRegex },
+      { name: searchRegex },
+      { description: searchRegex },
+      { region: searchRegex },
+      { startStation: searchRegex },
+      { endStation: searchRegex },
+      { bestSeason: searchRegex },
+      { highlights: searchRegex }
+    ];
+  }
 
   try {
     const { trips, totalItems } = await getPaginatedTrips({ filter, page: pageNum, limit: limitNum, sort, order });
