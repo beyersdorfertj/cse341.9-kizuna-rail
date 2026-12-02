@@ -4,6 +4,7 @@ import {
   getTripById as findTripById,
   updateTrip as modifyTrip,
   deleteTrip as removeTrip,
+  createTrip as saveTrip,
 } from "../models/trips.js";
 
 import { getDb } from "../db/connect.js";
@@ -157,6 +158,42 @@ const editableTripFields = [
   "operatingMonths",
   "imageUrl",
 ];
+
+// POST /api/trips
+export async function createTrip(req, res) {
+  try {
+    const data = {};
+    const body = req.body ?? {};
+
+    ["id", ...editableTripFields].forEach((field) => {
+      if (Object.hasOwn(body, field)) {
+        data[field] = body[field];
+      }
+    });
+
+    if (data.id && await findTripById(data.id)) {
+      return res.status(409).json({
+        message: "A trip with this ID already exists",
+      });
+    }
+
+    const created = await saveTrip(data);
+
+    return res.status(201).json(created);
+  } catch (error) {
+    console.error("Failed to create trip:", error);
+
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "A trip with this ID already exists" });
+    }
+
+    if (error.name === "ValidationError" || error.name === "CastError") {
+      return res.status(400).json({ message: error.message });
+    }
+
+    return res.status(500).json({ message: "Internal server error" });
+  }
+}
 
 // PUT /api/trips/:id
 export async function updateTrip(req, res) {
