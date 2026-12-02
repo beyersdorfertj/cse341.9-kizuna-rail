@@ -11,7 +11,7 @@ import {
 } from '../controllers/auth.js';
 import { adminDashboardPage } from '../controllers/admin.js';
 import { tripAdminPage } from '../controllers/trips.js';
-import { requirePageRole, requirePageLogin } from '../middleware/auth.js';
+import { requirePageLogin, requirePageRole } from '../middleware/auth.js';
 import railTripsRouter from './trips.js';
 
 const router = Router();
