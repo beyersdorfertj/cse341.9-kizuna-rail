@@ -378,6 +378,10 @@ const hookTripAdmin = async () => {
   const pageInfo = document.getElementById("page-info");
   const prevPageButton = document.getElementById("prev-page");
   const nextPageButton = document.getElementById("next-page");
+  const filterForm = document.getElementById("trip-admin-filters");
+  const regionFilter = document.getElementById("trip-admin-region-filter");
+  const seasonFilter = document.getElementById("trip-admin-season-filter");
+  const searchInput = document.getElementById("trip-admin-search");
 
   const PAGE_SIZE = 10;
   let currentPage = 1;
@@ -497,9 +501,25 @@ const hookTripAdmin = async () => {
   };
 
   const loadTrips = async (page = currentPage) => {
-    const response = await fetch(
-      `/api/trips?page=${page}&limit=${PAGE_SIZE}`,
-    );
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(PAGE_SIZE),
+    });
+
+    if (regionFilter && regionFilter.value !== "all") {
+      params.set("region", regionFilter.value);
+    }
+
+    if (seasonFilter && seasonFilter.value !== "all") {
+      params.set("season", seasonFilter.value);
+    }
+
+    const keyword = searchInput?.value.trim();
+    if (keyword) {
+      params.set("q", keyword);
+    }
+
+    const response = await fetch(`/api/trips?${params.toString()}`);
 
     if (!response.ok) {
       throw new Error(`Failed to load trips (${response.status}).`);
@@ -529,6 +549,20 @@ const hookTripAdmin = async () => {
     }
   };
 
+  const applyFilters = async (event) => {
+    event.preventDefault();
+    currentPage = 1;
+
+    try {
+      await loadTrips(1);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  };
+
+  filterForm?.addEventListener("submit", applyFilters);
+  regionFilter?.addEventListener("change", applyFilters);
+  seasonFilter?.addEventListener("change", applyFilters);
   prevPageButton?.addEventListener("click", async () => {
     if (currentPage <= 1) return;
 
