@@ -9,9 +9,7 @@ export async function getAllStations(req, res) {
     try {
         const stations = await findAllStations();
 
-        return res.status(200).json({
-            stations,
-        });
+        return res.status(200).json(stations);
     } catch (error) {
         console.error("Failed to retrieve stations:", error);
 

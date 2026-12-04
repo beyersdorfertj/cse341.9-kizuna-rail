@@ -9,16 +9,15 @@ describe('GET /api/stations', () => {
 
         expect(response.status).toBe(200);
         expect(response.headers['content-type']).toContain('application/json');
-        expect(response.body).toHaveProperty('stations');
-        expect(response.body.stations).toBeInstanceOf(Array);
+        expect(response.body).toBeInstanceOf(Array);
     });
 
     test('returns all 12 stations from the starter data', async () => {
         const response = await request(app).get('/api/stations');
 
         expect(response.status).toBe(200);
-        expect(response.body.stations).toHaveLength(12);
-        expect(response.body.stations).toEqual(
+        expect(response.body).toHaveLength(12);
+        expect(response.body).toEqual(
             expect.arrayContaining([
                 expect.objectContaining({
                     id: 'nagoya',
