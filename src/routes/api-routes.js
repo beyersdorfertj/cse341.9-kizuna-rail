@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { getAllTrains } from '../controllers/trains.js';
 import { getSchedulesForTrip } from '../controllers/schedules.js';
@@ -5,6 +6,7 @@ import { getAllBookings, updateBooking, deleteBooking } from '../controllers/boo
 import { getAllTrips, getTripById, updateTrip, deleteTrip } from '../controllers/trips.js';
 import { requireApiRole, requireApiLogin } from '../middleware/auth.js';
 import { deleteUser, getUsers, updateUser } from '../controllers/users.js';
+import { getAllStations, getStationById } from '../controllers/stations.js';
 
 const router = Router();
 
@@ -13,8 +15,6 @@ router.get('/trains', getAllTrains);
 
 // Schedules API
 router.get('/trips/:id/schedules', getSchedulesForTrip);
-
-// Feature Sets 1-3: add new JSON API routes below this line.
 
 // Trips API
 router.get('/trips', getAllTrips);
@@ -31,5 +31,9 @@ router.delete('/bookings/:id', requireApiLogin, deleteBooking);
 router.get('/users', requireApiLogin, getUsers);
 router.put('/users/:id', requireApiLogin, updateUser);
 router.delete('/users/:id', requireApiLogin, deleteUser);
+
+// Stations API - Feature Set 5
+router.get('/stations', getAllStations);
+router.get('/stations/:id', getStationById);
 
 export default router;
