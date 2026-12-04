@@ -18,6 +18,10 @@ beforeAll(async () => {
     connectionString,
     databaseName,
   });
+
+  await mongoose.connect(connectionString, {
+    dbName: 'kizuna-rail-test'
+  });
 });
 
 beforeEach(async () => {
