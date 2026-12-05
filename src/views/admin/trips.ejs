@@ -9,6 +9,41 @@
 
     <section aria-labelledby="trip-list-heading">
         <h2 id="trip-list-heading">Existing Trips</h2>
+                <form id="trip-admin-filters">
+            <div>
+                <label for="trip-admin-region-filter">Region</label>
+                <select id="trip-admin-region-filter">
+                    <option value="all">All regions</option>
+                    <option value="central">Central</option>
+                    <option value="northern">Northern</option>
+                    <option value="kansai">Kansai</option>
+                    <option value="hokkaido">Hokkaido</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="trip-admin-season-filter">Season</label>
+                <select id="trip-admin-season-filter">
+                    <option value="all">All seasons</option>
+                    <option value="spring">Spring</option>
+                    <option value="summer">Summer</option>
+                    <option value="autumn">Autumn</option>
+                    <option value="winter">Winter</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="trip-admin-search">Search trip name or description</label>
+                <input
+                    id="trip-admin-search"
+                    type="search"
+                    maxlength="100"
+                    placeholder="Enter a keyword"
+                >
+            </div>
+
+            <button type="submit">Apply</button>
+        </form>
         <div id="trip-admin-list">
             <p>Loading trips...</p>
         </div>
@@ -98,6 +133,12 @@
         <p id="trip-admin-no-selection">Choose a trip above to edit it.</p>
     </section>
 </section>
+
+<div class="pagination-controls" id="pagination-controls" hidden>
+    <button id="prev-page">Prev</button>
+    <span id="page-info"></span>
+    <button id="next-page">Next</button>
+</div>
 
 <script id="trip-admin-schedule-data" type="application/json"><%- JSON.stringify(schedules).replace(/</g, '\\u003c') %></script>
 
