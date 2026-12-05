@@ -113,6 +113,10 @@
  *        name: season
  *        schema: { type: string }
  *        description: Filter by best season
+ *      - in: query
+ *        name: q
+ *        schema: { type: string }
+ *        description: Case-insensitive partial keyword search across trip IDs, names, descriptions, regions, stations, seasons, and highlights
  *     responses:
  *       '200':
  *         description: Paginated list of trips
