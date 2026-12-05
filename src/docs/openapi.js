@@ -840,3 +840,348 @@
  *       '500':
  *         description: Internal server error.
  */
+
+/**
+ * @openapi
+ * /:
+ *   get:
+ *     summary: Home page
+ *     description: Renders the server-side home page.
+ *     tags:
+ *       - Pages
+ *     responses:
+ *       '200':
+ *         description: Home page rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ */
+
+/**
+ * @openapi
+ * /about:
+ *   get:
+ *     summary: About page
+ *     description: Renders the About page.
+ *     tags:
+ *       - Pages
+ *     responses:
+ *       '200':
+ *         description: About page rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ */
+
+/**
+ * @openapi
+ * /trains:
+ *   get:
+ *     summary: Trains page
+ *     description: Renders the trains listing page.
+ *     tags:
+ *       - Pages
+ *     responses:
+ *       '200':
+ *         description: Trains page rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ */
+
+/**
+ * @openapi
+ * /500:
+ *   get:
+ *     summary: Test error page
+ *     description: Triggers the error handler to render the 500 page (used for testing).
+ *     tags:
+ *       - Pages
+ *     responses:
+ *       '500':
+ *         description: Error page rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ */
+
+/**
+ * @openapi
+ * /trips:
+ *   get:
+ *     summary: Trip list page
+ *     description: Renders the trip catalog page. Trip data is loaded client-side from the API.
+ *     tags:
+ *       - Trip Pages
+ *     responses:
+ *       '200':
+ *         description: Trip list page rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ */
+
+/**
+ * @openapi
+ * /trips/{tripId}:
+ *   get:
+ *     summary: Trip details page
+ *     description: Renders the details page for a single trip.
+ *     tags:
+ *       - Trip Pages
+ *     parameters:
+ *       - in: path
+ *         name: tripId
+ *         required: true
+ *         description: Unique trip ID.
+ *         schema:
+ *           type: string
+ *           example: alpine-panorama
+ *     responses:
+ *       '200':
+ *         description: Trip details page rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *       '404':
+ *         description: Trip not found.
+ */
+
+/**
+ * @openapi
+ * /trips/booking/{scheduleId}:
+ *   get:
+ *     summary: Booking page
+ *     description: Renders the booking form for a selected schedule.
+ *     tags:
+ *       - Trip Pages
+ *     parameters:
+ *       - in: path
+ *         name: scheduleId
+ *         required: true
+ *         description: Schedule ID to book.
+ *         schema:
+ *           type: string
+ *           example: "1"
+ *     responses:
+ *       '200':
+ *         description: Booking page rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ */
+
+/**
+ * @openapi
+ * /trips/book:
+ *   post:
+ *     summary: Submit a booking
+ *     description: Processes the booking form and redirects to the confirmation page.
+ *     tags:
+ *       - Trip Pages
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/x-www-form-urlencoded:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               scheduleId:
+ *                 type: string
+ *               ticketClass:
+ *                 type: string
+ *               selectedDay:
+ *                 type: string
+ *     responses:
+ *       '302':
+ *         description: Redirects to the booking confirmation page.
+ *       '400':
+ *         description: Invalid booking data.
+ */
+
+/**
+ * @openapi
+ * /trips/bookings/{bookingId}:
+ *   get:
+ *     summary: Booking confirmation page
+ *     description: Renders the confirmation page for a completed booking.
+ *     tags:
+ *       - Trip Pages
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         description: Booking reference ID.
+ *         schema:
+ *           type: string
+ *           example: JRABC12345
+ *     responses:
+ *       '200':
+ *         description: Confirmation page rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *       '404':
+ *         description: Booking not found.
+ */
+
+/**
+ * @openapi
+ * /register:
+ *   get:
+ *     summary: Registration page
+ *     tags:
+ *       - Authentication Pages
+ *     responses:
+ *       '200':
+ *         description: Registration form rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *   post:
+ *     summary: Register a new account
+ *     tags:
+ *       - Authentication Pages
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/x-www-form-urlencoded:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               displayName:
+ *                 type: string
+ *               username:
+ *                 type: string
+ *               email:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       '302':
+ *         description: Account created; redirects after registration.
+ *       '400':
+ *         description: Invalid registration data.
+ */
+
+/**
+ * @openapi
+ * /login:
+ *   get:
+ *     summary: Login page
+ *     tags:
+ *       - Authentication Pages
+ *     responses:
+ *       '200':
+ *         description: Login form rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *   post:
+ *     summary: Log in
+ *     tags:
+ *       - Authentication Pages
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/x-www-form-urlencoded:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               username:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       '302':
+ *         description: Logged in; redirects to the application.
+ *       '401':
+ *         description: Invalid credentials.
+ */
+
+/**
+ * @openapi
+ * /logout:
+ *   post:
+ *     summary: Log out
+ *     description: Ends the current session and redirects.
+ *     tags:
+ *       - Authentication Pages
+ *     responses:
+ *       '302':
+ *         description: Session ended; redirects to the home or login page.
+ */
+
+/**
+ * @openapi
+ * /admin:
+ *   get:
+ *     summary: Admin dashboard page
+ *     description: Admin only. Renders the admin dashboard.
+ *     tags:
+ *       - Admin Pages
+ *     security:
+ *       - sessionAuth: []
+ *     responses:
+ *       '200':
+ *         description: Admin dashboard rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *       '302':
+ *         description: Redirects a non-admin visitor.
+ */
+
+/**
+ * @openapi
+ * /admin/trips:
+ *   get:
+ *     summary: Trip administration page
+ *     description: Admin only. Renders the trip management page.
+ *     tags:
+ *       - Admin Pages
+ *     security:
+ *       - sessionAuth: []
+ *     responses:
+ *       '200':
+ *         description: Trip admin page rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *       '302':
+ *         description: Redirects a non-admin visitor.
+ */
+
+/**
+ * @openapi
+ * /users-admin:
+ *   get:
+ *     summary: User management page
+ *     description: Requires login. Renders the user management page; data loads from the API.
+ *     tags:
+ *       - Admin Pages
+ *     security:
+ *       - sessionAuth: []
+ *     responses:
+ *       '200':
+ *         description: User management page rendered.
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *       '302':
+ *         description: Redirects an unauthenticated visitor to the login page.
+ */
+
