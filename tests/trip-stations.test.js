@@ -2,9 +2,12 @@ import { describe, expect, test } from 'vitest';
 import request from 'supertest';
 import app from '../app.js';
 
-// Normalize list responses in case GET /api/trips later becomes paginated.
+// GET /api/stations returns a plain array; normalize defensively.
 const toList = (body) =>
     Array.isArray(body) ? body : (body.data ?? body.trips ?? body.stations ?? []);
+
+// Seeded trips in src/db/seeds/trips.json.
+const SEEDED_TRIP_COUNT = 6;
 
 describe('Trip–station relationship', () => {
     test('GET /api/trips/alpine-panorama exposes its station references', async () => {
@@ -46,10 +49,14 @@ describe('Trip–station relationship', () => {
         expect(tripsResponse.status).toBe(200);
         expect(stationsResponse.status).toBe(200);
 
-        const trips = toList(tripsResponse.body);
+        const trips = tripsResponse.body.data;
+        const { totalItems } = tripsResponse.body.pagination;
         const stationIds = new Set(toList(stationsResponse.body).map((s) => s.id));
 
-        expect(trips.length).toBeGreaterThan(0);
+        // Guarantee the integrity check covers every trip, not just the first page.
+        expect(totalItems).toBe(SEEDED_TRIP_COUNT);
+        expect(trips).toHaveLength(totalItems);
+
         for (const trip of trips) {
             expect(stationIds).toContain(trip.startStation);
             expect(stationIds).toContain(trip.endStation);
