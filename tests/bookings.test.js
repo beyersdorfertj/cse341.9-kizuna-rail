@@ -180,3 +180,256 @@ describe('GET /api/bookings/:id', () => {
         expect(missingBookingResponse.status).toBe(404);
     });
 });
+
+describe('POST /trips/book', () => {
+    test('creates a booking with valid seeded schedule and ticket data', async () => {
+        const response = await request(app)
+            .post('/trips/book')
+            .type('form')
+            .send({
+                scheduleId: '1',
+                tripId: 'alpine-panorama',
+                ticketClass: 'premium',
+                selectedDay: 'monday',
+                'passengers[0][firstName]': 'New',
+                'passengers[0][lastName]': 'Passenger',
+                'passengers[0][email]': 'new-passenger@example.com',
+                'passengers[0][phone]': '555-0302',
+            })
+            .redirects(0);
+
+        expect(response.status).toBe(302);
+        expect(response.headers.location).toMatch(/^\/trips\/bookings\//);
+
+        const bookingId = response.headers.location.split('/').pop();
+        const savedBooking = await Booking.findOne({ id: bookingId }).lean();
+
+        expect(savedBooking).toMatchObject({
+            id: bookingId,
+            scheduleId: 1,
+            tripId: 'alpine-panorama',
+            ticketClass: 'premium',
+            selectedDay: 'monday',
+            passengers: [{
+                firstName: 'New',
+                lastName: 'Passenger',
+                email: 'new-passenger@example.com',
+                phone: '555-0302',
+            }],
+        });
+    });
+});
+
+describe('PUT /api/bookings/:id', () => {
+    test('allows a passenger to update a booking and persists the changes', async () => {
+        await registerTestUser({
+            displayName: 'Booking Owner',
+            username: 'booking-update-owner',
+            email: 'booking-update-owner@example.com',
+        });
+
+        const bookingId = 'booking-to-update';
+        await Booking.create({
+            id: bookingId,
+            scheduleId: 1,
+            tripId: 'alpine-panorama',
+            ticketClass: 'standard',
+            selectedDay: 'monday',
+            passengers: [{
+                firstName: 'Booking',
+                lastName: 'Owner',
+                email: 'booking-update-owner@example.com',
+                phone: '555-0300',
+            }],
+        });
+
+        const agent = request.agent(app);
+        const loginResponse = await agent
+            .post('/login')
+            .type('form')
+            .send({ username: 'booking-update-owner', password: TEST_PASSWORD })
+            .redirects(0);
+
+        expect(loginResponse.status).toBe(302);
+
+        const response = await agent
+            .put(`/api/bookings/${bookingId}`)
+            .send({ ticketClass: 'premium', selectedDay: 'tuesday' });
+
+        expect(response.status).toBe(200);
+        expect(response.body).toMatchObject({
+            id: bookingId,
+            ticketClass: 'premium',
+            selectedDay: 'tuesday',
+        });
+
+        const savedBooking = await Booking.findOne({ id: bookingId }).lean();
+        expect(savedBooking).toMatchObject({
+            ticketClass: 'premium',
+            selectedDay: 'tuesday',
+        });
+    });
+
+    test('rejects unauthenticated and non-passenger users but allows admins to update bookings', async () => {
+        await registerTestUser({
+            displayName: 'Test Admin',
+            username: 'booking-update-admin',
+            email: 'booking-update-admin@example.com',
+            role: 'admin',
+        });
+        await registerTestUser({
+            displayName: 'Other User',
+            username: 'booking-update-other',
+            email: 'booking-update-other@example.com',
+        });
+
+        const bookingId = 'booking-update-access';
+        await Booking.create({
+            id: bookingId,
+            scheduleId: 1,
+            tripId: 'alpine-panorama',
+            ticketClass: 'standard',
+            selectedDay: 'monday',
+            passengers: [{
+                firstName: 'Booking',
+                lastName: 'Owner',
+                email: 'actual-owner@example.com',
+                phone: '555-0303',
+            }],
+        });
+
+        const unauthenticatedResponse = await request(app)
+            .put(`/api/bookings/${bookingId}`)
+            .send({ ticketClass: 'premium' });
+        expect(unauthenticatedResponse.status).toBe(401);
+
+        const otherUserAgent = request.agent(app);
+        await otherUserAgent
+            .post('/login')
+            .type('form')
+            .send({ username: 'booking-update-other', password: TEST_PASSWORD })
+            .redirects(0);
+
+        const forbiddenResponse = await otherUserAgent
+            .put(`/api/bookings/${bookingId}`)
+            .send({ ticketClass: 'premium' });
+        expect(forbiddenResponse.status).toBe(403);
+
+        const unchangedBooking = await Booking.findOne({ id: bookingId }).lean();
+        expect(unchangedBooking.ticketClass).toBe('standard');
+
+        const adminAgent = request.agent(app);
+        await adminAgent
+            .post('/login')
+            .type('form')
+            .send({ username: 'booking-update-admin', password: TEST_PASSWORD })
+            .redirects(0);
+
+        const adminResponse = await adminAgent
+            .put(`/api/bookings/${bookingId}`)
+            .send({ ticketClass: 'premium' });
+        expect(adminResponse.status).toBe(200);
+
+        const updatedBooking = await Booking.findOne({ id: bookingId }).lean();
+        expect(updatedBooking.ticketClass).toBe('premium');
+    });
+});
+
+describe('DELETE /api/bookings/:id', () => {
+    test('allows a passenger to delete their booking and removes it from the database', async () => {
+        await registerTestUser({
+            displayName: 'Booking Owner',
+            username: 'booking-delete-owner',
+            email: 'booking-delete-owner@example.com',
+        });
+
+        const bookingId = 'booking-to-delete';
+        await Booking.create({
+            id: bookingId,
+            scheduleId: 1,
+            tripId: 'alpine-panorama',
+            ticketClass: 'standard',
+            selectedDay: 'monday',
+            passengers: [{
+                firstName: 'Booking',
+                lastName: 'Owner',
+                email: 'booking-delete-owner@example.com',
+                phone: '555-0301',
+            }],
+        });
+
+        const agent = request.agent(app);
+        const loginResponse = await agent
+            .post('/login')
+            .type('form')
+            .send({ username: 'booking-delete-owner', password: TEST_PASSWORD })
+            .redirects(0);
+
+        expect(loginResponse.status).toBe(302);
+
+        const response = await agent.delete(`/api/bookings/${bookingId}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body).toMatchObject({ message: 'Booking has been deleted' });
+
+        const deletedBooking = await Booking.findOne({ id: bookingId });
+        expect(deletedBooking).toBeNull();
+    });
+
+    test('rejects unauthenticated and non-passenger users but allows admins to delete bookings', async () => {
+        await registerTestUser({
+            displayName: 'Test Admin',
+            username: 'booking-delete-admin',
+            email: 'booking-delete-admin@example.com',
+            role: 'admin',
+        });
+        await registerTestUser({
+            displayName: 'Other User',
+            username: 'booking-delete-other',
+            email: 'booking-delete-other@example.com',
+        });
+
+        const bookingId = 'booking-delete-access';
+        await Booking.create({
+            id: bookingId,
+            scheduleId: 1,
+            tripId: 'alpine-panorama',
+            ticketClass: 'standard',
+            selectedDay: 'monday',
+            passengers: [{
+                firstName: 'Booking',
+                lastName: 'Owner',
+                email: 'actual-delete-owner@example.com',
+                phone: '555-0304',
+            }],
+        });
+
+        const unauthenticatedResponse = await request(app)
+            .delete(`/api/bookings/${bookingId}`);
+        expect(unauthenticatedResponse.status).toBe(401);
+
+        const otherUserAgent = request.agent(app);
+        await otherUserAgent
+            .post('/login')
+            .type('form')
+            .send({ username: 'booking-delete-other', password: TEST_PASSWORD })
+            .redirects(0);
+
+        const forbiddenResponse = await otherUserAgent
+            .delete(`/api/bookings/${bookingId}`);
+        expect(forbiddenResponse.status).toBe(403);
+        expect(await Booking.findOne({ id: bookingId })).not.toBeNull();
+
+        const adminAgent = request.agent(app);
+        await adminAgent
+            .post('/login')
+            .type('form')
+            .send({ username: 'booking-delete-admin', password: TEST_PASSWORD })
+            .redirects(0);
+
+        const adminResponse = await adminAgent
+            .delete(`/api/bookings/${bookingId}`);
+        expect(adminResponse.status).toBe(200);
+        expect(await Booking.findOne({ id: bookingId })).toBeNull();
+    });
+});
