@@ -1,3 +1,4 @@
+
 import {
   afterAll,
   beforeAll,
@@ -22,6 +23,25 @@ beforeAll(async () => {
 afterAll(async () => {
   await mongoose.disconnect();
 });
+
+const createTrain = (overrides = {}) => ({
+  id: "issue-61-test-train",
+  name: "Issue 61 Test Express",
+  operator: "Issue 61 Railway",
+  type: "Express",
+  maxSpeedKmh: 180,
+  capacity: 300,
+  powerSource: "Electric",
+  bestFor: "Mountain sightseeing",
+  description: "Comfortable scenic service",
+  ...overrides,
+});
+
+const insertTrain = async (overrides = {}) => {
+  await getDb()
+    .collection("trains")
+    .insertOne(createTrain(overrides));
+};
 
 describe("GET /api/trains", () => {
   test("returns a successful paginated JSON response", async () => {
@@ -146,5 +166,189 @@ describe("GET /api/trains", () => {
         }),
       ])
     );
+  });
+
+  // Issue #61: Search
+
+  test("searches train names, descriptions and best-for fields", async () => {
+    await getDb().collection("trains").insertMany([
+      createTrain({
+        id: "search-name",
+        name: "Needle Express",
+      }),
+      createTrain({
+        id: "search-description",
+        name: "Coastal Train",
+        description: "A comfortable needle service",
+      }),
+      createTrain({
+        id: "search-best-for",
+        name: "Mountain Train",
+        bestFor: "Needle sightseeing",
+      }),
+    ]);
+
+    const response = await request(app).get("/api/trains?q=needle");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(3);
+    expect(response.body.query.q).toBe("needle");
+  });
+
+  // Issue #61: Exact filters
+
+  test("filters trains by operator, type and power source", async () => {
+    await insertTrain({
+      id: "exact-filter-match",
+      operator: "Filter Railway",
+      type: "Express",
+      powerSource: "Electric",
+    });
+
+    await insertTrain({
+      id: "exact-filter-other",
+      operator: "Other Railway",
+      type: "Local",
+      powerSource: "Diesel",
+    });
+
+    const response = await request(app).get(
+      "/api/trains?operator=Filter%20Railway&type=Express&powerSource=Electric"
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0].id).toBe("exact-filter-match");
+    expect(response.body.query).toMatchObject({
+      operator: "Filter Railway",
+      type: "Express",
+      powerSource: "Electric",
+    });
+  });
+
+  // Issue #61: Numeric range filters
+
+  test("filters trains by speed and capacity ranges", async () => {
+    await insertTrain({
+      id: "range-match",
+      maxSpeedKmh: 180,
+      capacity: 300,
+    });
+
+    await insertTrain({
+      id: "range-too-fast",
+      maxSpeedKmh: 250,
+      capacity: 300,
+    });
+
+    await insertTrain({
+      id: "range-too-small",
+      maxSpeedKmh: 180,
+      capacity: 50,
+    });
+
+    const response = await request(app).get(
+      "/api/trains?minSpeed=150&maxSpeed=200&minCapacity=100&maxCapacity=400"
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0].id).toBe("range-match");
+  });
+
+  // Issue #61: Combined filters and pagination
+
+  test("combines filters with pagination and returns filtered counts", async () => {
+    await getDb().collection("trains").insertMany([
+      createTrain({
+        id: "combined-1",
+        name: "Combined Express A",
+        operator: "Combined Railway",
+      }),
+      createTrain({
+        id: "combined-2",
+        name: "Combined Express B",
+        operator: "Combined Railway",
+      }),
+      createTrain({
+        id: "combined-3",
+        name: "Combined Express C",
+        operator: "Combined Railway",
+      }),
+    ]);
+
+    const response = await request(app).get(
+      "/api/trains?operator=Combined%20Railway&page=2&limit=1"
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.pagination).toMatchObject({
+      page: 2,
+      limit: 1,
+      totalItems: 3,
+      totalPages: 3,
+      hasNextPage: true,
+      hasPreviousPage: true,
+    });
+    expect(response.body.query.operator).toBe("Combined Railway");
+  });
+
+  // Issue #61: Validation
+
+  test("returns 400 when search query is empty or too long", async () => {
+    const emptyResponse = await request(app).get("/api/trains?q=%20%20");
+
+    const longResponse = await request(app).get(
+      `/api/trains?q=${"a".repeat(101)}`
+    );
+
+    expect(emptyResponse.status).toBe(400);
+    expect(longResponse.status).toBe(400);
+
+    expect(emptyResponse.body.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "q" }),
+      ])
+    );
+  });
+
+  test("returns 400 when power source is invalid", async () => {
+    const response = await request(app).get(
+      "/api/trains?powerSource=Hydrogen"
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "powerSource" }),
+      ])
+    );
+  });
+
+  test("returns 400 when minimum speed exceeds maximum speed", async () => {
+    const response = await request(app).get(
+      "/api/trains?minSpeed=200&maxSpeed=100"
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "minSpeed" }),
+      ])
+    );
+  });
+
+  // Issue #61: Empty results
+
+  test("returns an empty result when no trains match", async () => {
+    const response = await request(app).get(
+      "/api/trains?q=no-matching-train-12345"
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([]);
+    expect(response.body.pagination.totalItems).toBe(0);
+    expect(response.body.pagination.totalPages).toBe(0);
   });
 });
