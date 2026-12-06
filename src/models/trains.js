@@ -7,6 +7,7 @@ export async function getTrainById(id) {
 }
 
 export async function getAllTrains({
+  filter = {},
   page = 1,
   limit = 10,
   sort = "name",
@@ -17,13 +18,13 @@ export async function getAllTrains({
 
   const [trains, totalItems] = await Promise.all([
     train
-      .find({})
+      .find(filter)
       .sort({ [sort]: sortOrder })
       .skip(skip)
       .limit(limit)
       .lean(),
 
-    train.countDocuments({}),
+    train.countDocuments(filter),
   ]);
 
   return {

@@ -3,17 +3,113 @@
     <section class="trains-hero">
         <h1>Learn about our Trains</h1>
         <p>
-            Explore the physical trains that power scenic the trips across the Kizuna Rail network.
+            Explore the physical trains that power scenic trips across the Kizuna Rail network.
         </p>
     </section>
 
     <section class="trains-catalog">
-        <div class="trains-state" id="trains-loading">Loading trains...</div>
-        <div class="trains-state trains-error" id="trains-error" hidden></div>
+
+        <section class="trains-filters" aria-label="Train search and filters">
+            <h2>Find a Train</h2>
+
+            <form id="trains-filter-form">
+
+                <div class="train-filter-group">
+                    <label for="train-search">Search trains</label>
+                    <input type="search" id="train-search" name="q" placeholder="Search by name, description or purpose"
+                        maxlength="100">
+                </div>
+
+                <div class="train-filter-group">
+                    <label for="train-operator">Operator</label>
+                    <input type="text" id="train-operator" name="operator" placeholder="Enter operator">
+                </div>
+
+                <div class="train-filter-group">
+                    <label for="train-type">Train type</label>
+                    <input type="text" id="train-type" name="type" placeholder="Enter train type">
+                </div>
+
+                <div class="train-filter-group">
+                    <label for="train-power">Power source</label>
+                    <select id="train-power" name="powerSource">
+                        <option value="">All power sources</option>
+                        <option value="Electric">Electric</option>
+                        <option value="Diesel">Diesel</option>
+                        <option value="Steam">Steam</option>
+                    </select>
+                </div>
+
+                <div class="train-filter-group">
+                    <label for="train-min-speed">Minimum speed (km/h)</label>
+                    <input type="number" id="train-min-speed" name="minSpeed" min="0" placeholder="Minimum">
+                </div>
+
+                <div class="train-filter-group">
+                    <label for="train-max-speed">Maximum speed (km/h)</label>
+                    <input type="number" id="train-max-speed" name="maxSpeed" min="0" placeholder="Maximum">
+                </div>
+
+                <div class="train-filter-group">
+                    <label for="train-min-capacity">Minimum capacity</label>
+                    <input type="number" id="train-min-capacity" name="minCapacity" min="0" placeholder="Minimum seats">
+                </div>
+
+                <div class="train-filter-group">
+                    <label for="train-max-capacity">Maximum capacity</label>
+                    <input type="number" id="train-max-capacity" name="maxCapacity" min="0" placeholder="Maximum seats">
+                </div>
+
+                <div class="train-filter-group">
+                    <label for="train-sort">Sort by</label>
+                    <select id="train-sort" name="sort">
+                        <option value="name">Name</option>
+                        <option value="maxSpeedKmh">Maximum speed</option>
+                        <option value="capacity">Capacity</option>
+                        <option value="operator">Operator</option>
+                    </select>
+                </div>
+
+                <div class="train-filter-group">
+                    <label for="train-order">Sort order</label>
+                    <select id="train-order" name="order">
+                        <option value="asc">Ascending</option>
+                        <option value="desc">Descending</option>
+                    </select>
+                </div>
+
+                <div class="train-filter-group">
+                    <label for="train-limit">Trains per page</label>
+                    <select id="train-limit" name="limit">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                </div>
+
+                <div class="train-filter-actions">
+                    <button type="submit">Apply Filters</button>
+                    <button type="reset" id="trains-reset">Clear Filters</button>
+                </div>
+
+            </form>
+        </section>
+
+        <div class="trains-state" id="trains-loading" role="status" aria-live="polite" hidden>
+            Loading trains...
+        </div>
+
+        <div class="trains-state trains-error" id="trains-error" role="alert" hidden></div>
+
+        <div class="trains-state" id="trains-empty" role="status" hidden>
+            No trains found matching your search.
+        </div>
 
         <div class="trains-grid" id="trains-list"></div>
 
-        <nav class="trains-pagination" id="trains-pagination" aria-label="Train pages" hidden>
+        <nav class="trains-pagination" id="trains-pagination" aria-label="Train catalog pagination" hidden>
+
             <button type="button" id="trains-previous" disabled>
                 Previous
             </button>
@@ -29,6 +125,7 @@
 
         <template id="train-card-template">
             <article class="train-card">
+
                 <div class="train-image-wrap">
                     <img data-field="image" loading="lazy" decoding="async">
                 </div>
@@ -45,14 +142,17 @@
                         <dt>Type</dt>
                         <dd data-field="type"></dd>
                     </div>
+
                     <div class="spec-item">
                         <dt>Top Speed</dt>
                         <dd data-field="speed"></dd>
                     </div>
+
                     <div class="spec-item">
                         <dt>Capacity</dt>
                         <dd data-field="seats"></dd>
                     </div>
+
                     <div class="spec-item">
                         <dt>Power</dt>
                         <dd data-field="power"></dd>
@@ -63,8 +163,10 @@
                     <strong>Best For:</strong>
                     <span data-field="best-for"></span>
                 </p>
+
             </article>
         </template>
+
     </section>
 
     <%- include('./partials/footer') %>
