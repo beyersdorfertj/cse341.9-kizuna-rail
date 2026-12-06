@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { getAllTrains } from '../controllers/trains.js';
 import { getSchedulesForTrip } from '../controllers/schedules.js';
-import { getAllBookings, updateBooking, deleteBooking } from '../controllers/bookings.js';
+import { getAllBookings, getBooking, updateBooking, deleteBooking } from '../controllers/bookings.js';
 import { getAllTrips, getTripById, updateTrip, deleteTrip } from '../controllers/trips.js';
 import { requireApiRole, requireApiLogin } from '../middleware/auth.js';
 import { deleteUser, getUsers, updateUser } from '../controllers/users.js';
@@ -24,6 +24,7 @@ router.delete('/trips/:id', requireApiRole('admin'), deleteTrip);
 
 // Feature Set 3: Bookings
 router.get('/bookings', requireApiLogin, getAllBookings);
+router.get('/bookings/:id', requireApiLogin, getBooking);
 router.put('/bookings/:id', requireApiLogin, updateBooking);
 router.delete('/bookings/:id', requireApiLogin, deleteBooking);
 
