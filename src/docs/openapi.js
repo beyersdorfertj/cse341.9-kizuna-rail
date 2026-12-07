@@ -840,3 +840,91 @@
  *       '500':
  *         description: Internal server error.
  */
+/**
+ * @openapi
+ * /api/schedules:
+ *   get:
+ *     summary: List all schedules
+ *     description: Returns all schedules stored in the database, ordered by schedule ID.
+ *     tags:
+ *       - Schedules
+ *     responses:
+ *       '200':
+ *         description: All schedules retrieved successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: integer
+ *                     example: 1
+ *                   tripId:
+ *                     type: string
+ *                     example: alpine-panorama
+ *                   departureTime:
+ *                     type: string
+ *                     example: "08:30"
+ *                   arrivalTime:
+ *                     type: string
+ *                     example: "13:00"
+ *                   daysOfWeek:
+ *                     type: array
+ *                     items:
+ *                       type: string
+ *                     example: ["monday", "tuesday", "wednesday"]
+ *                   status:
+ *                     type: boolean
+ *                     example: true
+ *       '500':
+ *         description: Internal server error.
+ *
+ * /api/schedules/{id}:
+ *   get:
+ *     summary: Retrieve a schedule by ID
+ *     description: Returns one schedule matching the supplied schedule ID.
+ *     tags:
+ *       - Schedules
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Unique schedule ID.
+ *         schema:
+ *           type: integer
+ *           example: 1
+ *     responses:
+ *       '200':
+ *         description: Schedule retrieved successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: integer
+ *                   example: 1
+ *                 tripId:
+ *                   type: string
+ *                   example: alpine-panorama
+ *                 departureTime:
+ *                   type: string
+ *                   example: "08:30"
+ *                 arrivalTime:
+ *                   type: string
+ *                   example: "13:00"
+ *                 daysOfWeek:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                   example: ["monday", "tuesday", "wednesday"]
+ *                 status:
+ *                   type: boolean
+ *                   example: true
+ *       '404':
+ *         description: Schedule not found.
+ *       '500':
+ *         description: Internal server error.
+ */

@@ -1,7 +1,18 @@
-//src/models/schedules.js.
+
 import { getDb } from "../db/connect.js";
 import schedule from "./schemas/schedules.js";
 
+// GET /api/schedules
+export async function getAllSchedules() {
+  return schedule.find({}).sort({ id: 1 }).lean();
+}
+
+// GET /api/schedules/:id
+export async function getScheduleById(id) {
+  return schedule.findOne({ id: Number(id) }).lean();
+}
+
+// GET /api/trips/:id/schedules
 export async function getSchedulesByTripId(tripId, month) {
   if (month !== undefined) {
     const parsedMonth = Number(month);
@@ -27,9 +38,5 @@ export async function getSchedulesByTripId(tripId, month) {
     }
   }
 
-  return schedule.find({ tripId }).lean();
-}
-
-export async function getScheduleById(id) {
-  return schedule.findOne({ id: Number(id) }).lean();
+  return schedule.find({ tripId }).sort({ id: 1 }).lean();
 }
