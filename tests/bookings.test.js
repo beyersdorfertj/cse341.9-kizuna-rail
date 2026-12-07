@@ -77,10 +77,11 @@ describe('GET /api/bookings', () => {
         const adminResponse = await adminAgent.get('/api/bookings');
 
         expect(adminResponse.status).toBe(200);
-        expect(adminResponse.body.map((booking) => booking.id).sort()).toEqual([
+        expect(adminResponse.body.data.map((booking) => booking.id).sort()).toEqual([
             'booking-for-other-passenger',
             'booking-for-user',
         ]);
+        expect(adminResponse.body.pagination.totalItems).toBe(2);
 
         const userAgent = request.agent(app);
         const userLogin = await userAgent
@@ -94,9 +95,10 @@ describe('GET /api/bookings', () => {
         const userResponse = await userAgent.get('/api/bookings');
 
         expect(userResponse.status).toBe(200);
-        expect(userResponse.body.map((booking) => booking.id)).toEqual([
+        expect(userResponse.body.data.map((booking) => booking.id)).toEqual([
             'booking-for-user',
         ]);
+        expect(userResponse.body.pagination.totalItems).toBe(1);
     });
 });
 
@@ -431,5 +433,243 @@ describe('DELETE /api/bookings/:id', () => {
             .delete(`/api/bookings/${bookingId}`);
         expect(adminResponse.status).toBe(200);
         expect(await Booking.findOne({ id: bookingId })).toBeNull();
+    });
+});
+
+
+describe('GET /api/bookings pagination and filters', () => {
+    test('returns the requested page and pagination metadata', async () => {
+        await registerTestUser({
+            displayName: 'Pagination Admin',
+            username: 'booking-pagination-admin',
+            email: 'booking-pagination-admin@example.com',
+            role: 'admin',
+        });
+
+        await Booking.insertMany(
+            Array.from({ length: 12 }, (_, index) => ({
+                id: `pagination-booking-${index + 1}`,
+                scheduleId: 1,
+                tripId: 'alpine-panorama',
+                ticketClass: 'standard',
+                selectedDay: 'monday',
+                passengers: [{
+                    firstName: 'Test',
+                    lastName: 'Passenger',
+                    email: 'pagination-passenger@example.com',
+                    phone: '555-0400',
+                }],
+                createdAt: new Date(Date.UTC(2026, 0, index + 1, 10)),
+            }))
+        );
+
+        const adminAgent = request.agent(app);
+        const loginResponse = await adminAgent
+            .post('/login')
+            .type('form')
+            .send({ username: 'booking-pagination-admin', password: TEST_PASSWORD })
+            .redirects(0);
+
+        expect(loginResponse.status).toBe(302);
+
+        const firstPageResponse = await adminAgent.get('/api/bookings?page=1&limit=5');
+
+        expect(firstPageResponse.status).toBe(200);
+        expect(firstPageResponse.body.data.map((booking) => booking.id)).toEqual([
+            'pagination-booking-12',
+            'pagination-booking-11',
+            'pagination-booking-10',
+            'pagination-booking-9',
+            'pagination-booking-8',
+        ]);
+        expect(firstPageResponse.body.pagination).toEqual({
+            page: 1,
+            limit: 5,
+            totalItems: 12,
+            totalPages: 3,
+            hasNextPage: true,
+            hasPreviousPage: false,
+        });
+
+        const secondPageResponse = await adminAgent.get('/api/bookings?page=2&limit=5');
+
+        expect(secondPageResponse.status).toBe(200);
+        expect(secondPageResponse.body.data.map((booking) => booking.id)).toEqual([
+            'pagination-booking-7',
+            'pagination-booking-6',
+            'pagination-booking-5',
+            'pagination-booking-4',
+            'pagination-booking-3',
+        ]);
+        expect(secondPageResponse.body.pagination).toEqual({
+            page: 2,
+            limit: 5,
+            totalItems: 12,
+            totalPages: 3,
+            hasNextPage: true,
+            hasPreviousPage: true,
+        });
+    });
+
+    test('filters bookings by ticket class and reports the filtered count', async () => {
+        await registerTestUser({
+            displayName: 'Ticket Filter Admin',
+            username: 'booking-ticket-filter-admin',
+            email: 'booking-ticket-filter-admin@example.com',
+            role: 'admin',
+        });
+
+        await Booking.insertMany([
+            {
+                id: 'standard-ticket-booking',
+                scheduleId: 1,
+                tripId: 'alpine-panorama',
+                ticketClass: 'standard',
+                selectedDay: 'monday',
+                passengers: [{
+                    firstName: 'Standard',
+                    lastName: 'Passenger',
+                    email: 'standard@example.com',
+                    phone: '555-0401',
+                }],
+            },
+            {
+                id: 'premium-ticket-booking',
+                scheduleId: 1,
+                tripId: 'alpine-panorama',
+                ticketClass: 'premium',
+                selectedDay: 'monday',
+                passengers: [{
+                    firstName: 'Premium',
+                    lastName: 'Passenger',
+                    email: 'premium@example.com',
+                    phone: '555-0402',
+                }],
+            },
+        ]);
+
+        const adminAgent = request.agent(app);
+        await adminAgent
+            .post('/login')
+            .type('form')
+            .send({ username: 'booking-ticket-filter-admin', password: TEST_PASSWORD })
+            .redirects(0);
+
+        const response = await adminAgent.get('/api/bookings?ticketClass=premium');
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.map((booking) => booking.id)).toEqual([
+            'premium-ticket-booking',
+        ]);
+        expect(response.body.query).toEqual({ ticketClass: 'premium' });
+        expect(response.body.pagination).toMatchObject({
+            totalItems: 1,
+            totalPages: 1,
+            hasNextPage: false,
+            hasPreviousPage: false,
+        });
+    });
+
+    test('filters bookings by selected travel day and reports the filtered count', async () => {
+        await registerTestUser({
+            displayName: 'Travel Day Filter Admin',
+            username: 'booking-day-filter-admin',
+            email: 'booking-day-filter-admin@example.com',
+            role: 'admin',
+        });
+
+        await Booking.insertMany([
+            {
+                id: 'monday-travel-booking',
+                scheduleId: 1,
+                tripId: 'alpine-panorama',
+                ticketClass: 'standard',
+                selectedDay: 'monday',
+                passengers: [{
+                    firstName: 'Monday',
+                    lastName: 'Passenger',
+                    email: 'monday@example.com',
+                    phone: '555-0403',
+                }],
+            },
+            {
+                id: 'tuesday-travel-booking',
+                scheduleId: 1,
+                tripId: 'alpine-panorama',
+                ticketClass: 'standard',
+                selectedDay: 'tuesday',
+                passengers: [{
+                    firstName: 'Tuesday',
+                    lastName: 'Passenger',
+                    email: 'tuesday@example.com',
+                    phone: '555-0404',
+                }],
+            },
+        ]);
+
+        const adminAgent = request.agent(app);
+        await adminAgent
+            .post('/login')
+            .type('form')
+            .send({ username: 'booking-day-filter-admin', password: TEST_PASSWORD })
+            .redirects(0);
+
+        const response = await adminAgent.get('/api/bookings?selectedDay=tuesday');
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.map((booking) => booking.id)).toEqual([
+            'tuesday-travel-booking',
+        ]);
+        expect(response.body.query).toEqual({ selectedDay: 'tuesday' });
+        expect(response.body.pagination).toMatchObject({
+            totalItems: 1,
+            totalPages: 1,
+            hasNextPage: false,
+            hasPreviousPage: false,
+        });
+    });
+
+    test('returns no bookings and empty pagination metadata when no records match', async () => {
+        await registerTestUser({
+            displayName: 'No Results Admin',
+            username: 'booking-no-results-admin',
+            email: 'booking-no-results-admin@example.com',
+            role: 'admin',
+        });
+
+        await Booking.create({
+            id: 'monday-only-booking',
+            scheduleId: 1,
+            tripId: 'alpine-panorama',
+            ticketClass: 'standard',
+            selectedDay: 'monday',
+            passengers: [{
+                firstName: 'Monday',
+                lastName: 'Passenger',
+                email: 'monday-only@example.com',
+                phone: '555-0405',
+            }],
+        });
+
+        const adminAgent = request.agent(app);
+        await adminAgent
+            .post('/login')
+            .type('form')
+            .send({ username: 'booking-no-results-admin', password: TEST_PASSWORD })
+            .redirects(0);
+
+        const response = await adminAgent.get('/api/bookings?selectedDay=sunday');
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).toEqual([]);
+        expect(response.body.query).toEqual({ selectedDay: 'sunday' });
+        expect(response.body.pagination).toEqual({
+            page: 1,
+            limit: 10,
+            totalItems: 0,
+            totalPages: 0,
+            hasNextPage: false,
+            hasPreviousPage: false,
+        });
     });
 });
