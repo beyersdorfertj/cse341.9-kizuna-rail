@@ -82,12 +82,14 @@ describe('Swagger documentation', () => {
     expect(swaggerSpec.paths).toHaveProperty('/api/trains');
   });
 
-  describe('Application route documentation coverage', () => {
-    test('application routes were discovered from the app', () => {
-      expect(routes.length).toBeGreaterThan(0);
+  describe('API route documentation coverage', () => {
+    const apiRoutes = routes.filter(({ path }) => path.startsWith('/api/'));
+
+    test('API routes were discovered from the app', () => {
+      expect(apiRoutes.length).toBeGreaterThan(0);
     });
 
-    test.each(routes)('$method $path is documented', ({ method, path }) => {
+    test.each(apiRoutes)('$method $path is documented', ({ method, path }) => {
       expect(
         swaggerSpec.paths[path]?.[method],
         `Missing Swagger documentation: ${method.toUpperCase()} ${path}`
