@@ -37,6 +37,25 @@ export const getAllBookings = async (req, res) => {
     }
 };
 
+export const getBooking = async (req, res) => {
+    try {
+        const booking = await getBookingById(req.params.id);
+
+        if (!booking) {
+            return res.status(404).json({ message: 'Booking not found' });
+        }
+
+        if (!canManageBooking(req.session.user, booking)) {
+            return res.status(403).json({ message: 'Forbidden' });
+        }
+
+        return res.status(200).json(booking);
+    } catch (error) {
+        console.error('Error fetching booking:', error);
+        return res.status(500).json({ message: 'Internal server error' });
+    }
+};
+
 export const processBookingRequest = async (req, res, next) => {
     try {
         const booking = await createBooking({
