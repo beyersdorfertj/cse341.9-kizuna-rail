@@ -1,8 +1,7 @@
 import {
-    getAllBookings as FindAllBookings,
     createBooking,
     getBookingById,
-    getBookingsByPassengerEmail,
+    getPaginatedBookings,
     updateBookingById,
     deleteBookingById
 } from '../models/bookings.js';
@@ -26,13 +25,127 @@ export const getAllBookings = async (req, res) => {
         const { role, email } = req.session.user;
         const normalizedEmail = email?.trim().toLowerCase();
 
-        const bookings = role === 'admin'
-            ? await FindAllBookings()
-            : await getBookingsByPassengerEmail(normalizedEmail);
+        const parseInteger = (value, defaultValue, minimum, maximum = Number.MAX_SAFE_INTEGER) => {
+            if (value === undefined) {
+                return defaultValue;
+            }
 
-        return res.status(200).json( bookings );
+            if (typeof value !== 'string' || !/^\d+$/.test(value)) {
+                return null;
+            }
+
+            const parsed = Number(value);
+            return Number.isSafeInteger(parsed) && parsed >= minimum && parsed <= maximum
+                ? parsed
+                : null;
+        };
+
+        const page = parseInteger(req.query.page, 1, 1);
+        const limit = parseInteger(req.query.limit, 10, 1, 50);
+
+        if (page === null || limit === null) {
+            return res.status(400).json({
+                message: 'Page must be a positive integer and limit must be between 1 and 50.'
+            });
+        }
+
+        const allowedSortFields = ['createdAt', 'tripId', 'ticketClass', 'scheduleId'];
+        const sort = req.query.sort === undefined ? 'createdAt' : req.query.sort;
+        const order = req.query.order === undefined ? 'desc' : req.query.order;
+
+        if (typeof sort !== 'string' || !allowedSortFields.includes(sort)) {
+            return res.status(400).json({ message: 'Invalid sort field.' });
+        }
+        if (typeof order !== 'string' || !['asc', 'desc'].includes(order)) {
+            return res.status(400).json({ message: 'Invalid sort order.' });
+        }
+
+        const query = {};
+
+        if (req.query.ticketClass !== undefined) {
+            if (typeof req.query.ticketClass !== 'string' || !req.query.ticketClass.trim()) {
+                return res.status(400).json({ message: 'Invalid ticket class.' });
+            }
+
+            const ticketClass = req.query.ticketClass.trim();
+            const db = getDb();
+            const validTicketClass = await db.collection('ticketClasses').findOne({
+                class: ticketClass,
+            });
+
+            if (!validTicketClass) {
+                return res.status(400).json({ message: 'Invalid ticket class.' });
+            }
+
+            query.ticketClass = ticketClass;
+        }
+
+        if (req.query.selectedDay !== undefined) {
+            if (typeof req.query.selectedDay !== 'string' || !req.query.selectedDay.trim()) {
+                return res.status(400).json({ message: 'Invalid selected day.' });
+            }
+
+            query.selectedDay = req.query.selectedDay.trim().toLowerCase();
+        }
+
+        if (role !== 'admin' && !normalizedEmail) {
+            return res.status(403).json({ message: 'Account email is required.' });
+        }
+
+        const filter = role === 'admin'
+            ? {}
+            : { 'passengers.email': normalizedEmail };
+
+        if (query.ticketClass) {
+            filter.ticketClass = query.ticketClass;
+        }
+        if (query.selectedDay) {
+            filter.selectedDay = query.selectedDay;
+        }
+
+        const { bookings, totalItems } = await getPaginatedBookings({
+            filter,
+            page,
+            limit,
+            sort,
+            order,
+        });
+
+        const totalPages = Math.ceil(totalItems / limit);
+
+        return res.status(200).json({
+            data: bookings,
+            query,
+            pagination: {
+                page,
+                limit,
+                totalItems,
+                totalPages,
+                hasNextPage: page < totalPages,
+                hasPreviousPage: page > 1,
+            },
+        });
     } catch (error) {
         console.error('Error fetching all bookings:', error);
+        return res.status(500).json({ message: 'Internal server error' });
+    }
+};
+
+export const getBooking = async (req, res) => {
+    try {
+        const booking = await getBookingById(req.params.id);
+
+        if (!booking) {
+            return res.status(404).json({ message: 'Booking not found' });
+        }
+
+        if (!canManageBooking(req.session.user, booking)) {
+            return res.status(403).json({ message: 'Forbidden' });
+        }
+
+        return res.status(200).json(booking);
+    } catch (error) {
+        console.error('Error fetching booking:', error);
         return res.status(500).json({ message: 'Internal server error' });
     }
 };
