@@ -84,6 +84,36 @@
 /**
  * @openapi
  * /api/trips:
+ *   post:
+ *     summary: Create a trip
+ *     description: Admin only. Creates a new trip.
+ *     tags:
+ *       - Trips
+ *     security:
+ *       - sessionAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/Trip'
+ *     responses:
+ *       '201':
+ *         description: Trip created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Trip'
+ *       '400':
+ *         description: Invalid trip data
+ *       '401':
+ *         description: Authentication required
+ *       '403':
+ *         description: Admin access required
+ *       '409':
+ *         description: A trip with this ID already exists
+ *       '500':
+ *         description: Internal server error
  *   get:
  *     summary: List trips (paginated)
  *     tags:

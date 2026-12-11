@@ -29,3 +29,8 @@ export async function updateTrip(id, data) {
 export async function deleteTrip(id) {
   return trip.findOneAndDelete({ id }).lean();
 }
+
+
+export async function createTrip(data) {
+  return trip.create(data);
+}
