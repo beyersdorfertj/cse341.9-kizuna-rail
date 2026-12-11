@@ -113,6 +113,13 @@
  *        name: season
  *        schema: { type: string }
  *        description: Filter by best season
+ *      - in: query
+ *        name: q
+ *        schema:
+ *          type: string
+ *          minLength: 1
+ *          maxLength: 100
+ *        description: Searches trip names and descriptions.
  *     responses:
  *       '200':
  *         description: Paginated list of trips

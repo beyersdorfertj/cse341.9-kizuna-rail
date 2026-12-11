@@ -374,6 +374,18 @@ const hookTripAdmin = async () => {
   const schedulesEl = document.getElementById("trip-admin-schedules");
   const cancelButton = document.getElementById("trip-admin-cancel");
   const scheduleDataEl = document.getElementById("trip-admin-schedule-data");
+  const controls = document.getElementById("pagination-controls");
+  const pageInfo = document.getElementById("page-info");
+  const prevPageButton = document.getElementById("prev-page");
+  const nextPageButton = document.getElementById("next-page");
+  const filterForm = document.getElementById("trip-admin-filters");
+  const regionFilter = document.getElementById("trip-admin-region-filter");
+  const seasonFilter = document.getElementById("trip-admin-season-filter");
+  const searchInput = document.getElementById("trip-admin-search");
+
+  const PAGE_SIZE = 10;
+  let currentPage = 1;
+  let totalPages = 1;
 
   if (!listEl || !form || !messageEl) return;
 
@@ -488,22 +500,88 @@ const hookTripAdmin = async () => {
     form.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const loadTrips = async () => {
-    const response = await fetch("/api/trips?limit=50");
+  const loadTrips = async (page = currentPage) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(PAGE_SIZE),
+    });
+
+    if (regionFilter && regionFilter.value !== "all") {
+      params.set("region", regionFilter.value);
+    }
+
+    if (seasonFilter && seasonFilter.value !== "all") {
+      params.set("season", seasonFilter.value);
+    }
+
+    const keyword = searchInput?.value.trim();
+    if (keyword) {
+      params.set("q", keyword);
+    }
+
+    const response = await fetch(`/api/trips?${params.toString()}`);
 
     if (!response.ok) {
       throw new Error(`Failed to load trips (${response.status}).`);
     }
 
-    const { data } = await response.json();
+    const result = await response.json();
 
-    if (!Array.isArray(data)) {
-      throw new Error("Expected a list of trips from the API.");
+    if (!Array.isArray(result.data) || !result.pagination) {
+      throw new Error("Expected paginated trip data from the API.");
     }
 
-    trips = data;
+    trips = result.data;
+    currentPage = result.pagination.page;
+    totalPages = result.pagination.totalPages;
+
     renderTrips();
+
+    if (controls) controls.hidden = false;
+    if (pageInfo) {
+      pageInfo.textContent = `Page ${currentPage} of ${Math.max(totalPages, 1)}`;
+    }
+    if (prevPageButton) {
+      prevPageButton.disabled = !result.pagination.hasPreviousPage;
+    }
+    if (nextPageButton) {
+      nextPageButton.disabled = !result.pagination.hasNextPage;
+    }
   };
+
+  const applyFilters = async (event) => {
+    event.preventDefault();
+    currentPage = 1;
+
+    try {
+      await loadTrips(1);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  };
+
+  filterForm?.addEventListener("submit", applyFilters);
+  regionFilter?.addEventListener("change", applyFilters);
+  seasonFilter?.addEventListener("change", applyFilters);
+  prevPageButton?.addEventListener("click", async () => {
+    if (currentPage <= 1) return;
+
+    try {
+      await loadTrips(currentPage - 1);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  });
+
+  nextPageButton?.addEventListener("click", async () => {
+    if (currentPage >= totalPages) return;
+
+    try {
+      await loadTrips(currentPage + 1);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  });
 
   listEl.addEventListener("click", async (event) => {
     const button = event.target.closest("button[data-action]");

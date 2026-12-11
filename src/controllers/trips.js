@@ -15,7 +15,7 @@ const ALLOWED_ORDER = ["asc", "desc"];
 export async function getAllTrips(req, res) {
   const errors = [];
 
-  const { page = 1, limit = 10, sort = "name", order = "asc", region, season } = req.query;
+  const { page = 1, limit = 10, sort = "name", order = "asc", region, season, q } = req.query;
 
   if (!Number.isInteger(Number(page)) || Number(page) < 1) {
     errors.push({ field: 'page', message: "page must be a positive integer." });
@@ -29,6 +29,9 @@ export async function getAllTrips(req, res) {
   if (!ALLOWED_ORDER.includes(order)) {
     errors.push({ field: 'order', message: "Sort order must be 'asc' or 'desc'." });
   }
+  if (q !== undefined && (typeof q !== 'string' || q.trim().length < 1 || q.trim().length > 100)) {
+      errors.push({ field: 'q', message: "Search query must be a string between 1 and 100 characters." });
+  }
 
   if (errors.length > 0) {
     return res.status(400).json({ errors });
@@ -39,6 +42,14 @@ export async function getAllTrips(req, res) {
   const filter = {};
   if (region) filter.region = String(region);
   if (season) filter.bestSeason = String(season);
+  if (q !== undefined) {
+    const escapedQuery = q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    filter.$or = [
+      { name: { $regex: escapedQuery, $options: "i" } },
+      { description: { $regex: escapedQuery, $options: "i" } },
+    ];
+  }
 
   try {
     const { trips, totalItems } = await getPaginatedTrips({ filter, page: pageNum, limit: limitNum, sort, order });
