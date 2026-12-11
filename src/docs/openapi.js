@@ -1,20 +1,53 @@
 /**
  * @openapi
+ *
+/**
+ * @openapi
  * /api/trains:
  *   get:
- *     summary: List all trains
- *     description: Returns every train stored in the database.
+ *     summary: Get paginated trains
+ *     description: Returns trains with pagination and sorting options.
  *     tags:
  *       - Trains
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number.
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *         description: Number of trains per page.
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [name, maxSpeedKmh, capacity, operator]
+ *           default: name
+ *         description: Field used to sort the trains.
+ *       - in: query
+ *         name: order
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
+ *         description: Sort direction.
  *     responses:
  *       200:
- *         description: A JSON object containing the list of trains.
+ *         description: Paginated list of trains.
  *         content:
  *           application/json:
  *             schema:
  *               type: object
  *               properties:
- *                 trains:
+ *                 data:
  *                   type: array
  *                   items:
  *                     type: object
@@ -28,7 +61,47 @@
  *                       powerSource:
  *                         type: string
  *                         example: Electric
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     totalItems:
+ *                       type: integer
+ *                       example: 4
+ *                     totalPages:
+ *                       type: integer
+ *                       example: 1
+ *                     hasNextPage:
+ *                       type: boolean
+ *                       example: false
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *                       example: false
+ *       400:
+ *         description: Invalid pagination parameters.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 errors:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       field:
+ *                         type: string
+ *                       message:
+ *                         type: string
+ *       500:
+ *         description: Unexpected server error.
  */
+
 
 /**
  * @openapi
