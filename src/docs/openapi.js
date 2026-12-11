@@ -1,20 +1,98 @@
+
 /**
  * @openapi
  * /api/trains:
  *   get:
- *     summary: List all trains
- *     description: Returns every train stored in the database.
+ *     summary: List trains with pagination, search, filtering, and sorting
+ *     description: Returns trains matching the supplied search and filter criteria, with pagination and sorting.
  *     tags:
  *       - Trains
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number.
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *         description: Number of trains per page (maximum 50).
+ *       - in: query
+ *         name: q
+ *         schema:
+ *           type: string
+ *           minLength: 1
+ *           maxLength: 100
+ *         description: Search by train name, description, or bestFor.
+ *       - in: query
+ *         name: operator
+ *         schema:
+ *           type: string
+ *         description: Filter by train operator.
+ *       - in: query
+ *         name: type
+ *         schema:
+ *           type: string
+ *         description: Filter by train type.
+ *       - in: query
+ *         name: powerSource
+ *         schema:
+ *           type: string
+ *           enum: [Electric, Diesel, Steam]
+ *         description: Filter by power source.
+ *       - in: query
+ *         name: minSpeed
+ *         schema:
+ *           type: number
+ *           minimum: 0
+ *         description: Minimum maximum speed in km/h.
+ *       - in: query
+ *         name: maxSpeed
+ *         schema:
+ *           type: number
+ *           minimum: 0
+ *         description: Maximum maximum speed in km/h.
+ *       - in: query
+ *         name: minCapacity
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *         description: Minimum passenger capacity.
+ *       - in: query
+ *         name: maxCapacity
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *         description: Maximum passenger capacity.
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [name, maxSpeedKmh, capacity, operator]
+ *           default: name
+ *         description: Field used to sort the results.
+ *       - in: query
+ *         name: order
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
+ *         description: Sort direction.
  *     responses:
- *       200:
- *         description: A JSON object containing the list of trains.
+ *       '200':
+ *         description: Trains retrieved successfully.
  *         content:
  *           application/json:
  *             schema:
  *               type: object
  *               properties:
- *                 trains:
+ *                 data:
  *                   type: array
  *                   items:
  *                     type: object
@@ -25,9 +103,84 @@
  *                       name:
  *                         type: string
  *                         example: Series E353 Limited Express
+ *                       operator:
+ *                         type: string
+ *                         example: JR East
+ *                       type:
+ *                         type: string
+ *                         example: Limited Express
+ *                       maxSpeedKmh:
+ *                         type: number
+ *                         example: 130
+ *                       capacity:
+ *                         type: integer
+ *                         example: 360
  *                       powerSource:
  *                         type: string
  *                         example: Electric
+ *                       bestFor:
+ *                         type: string
+ *                       description:
+ *                         type: string
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     totalItems:
+ *                       type: integer
+ *                       example: 4
+ *                     totalPages:
+ *                       type: integer
+ *                       example: 1
+ *                     hasNextPage:
+ *                       type: boolean
+ *                       example: false
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *                       example: false
+ *                 query:
+ *                   type: object
+ *                   description: Applied search and filter criteria.
+ *                   properties:
+ *                     q:
+ *                       type: string
+ *                     operator:
+ *                       type: string
+ *                     type:
+ *                       type: string
+ *                     powerSource:
+ *                       type: string
+ *                     minSpeed:
+ *                       type: number
+ *                     maxSpeed:
+ *                       type: number
+ *                     minCapacity:
+ *                       type: integer
+ *                     maxCapacity:
+ *                       type: integer
+ *       '400':
+ *         description: Invalid query parameter or filter combination.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *       '500':
+ *         description: Failed to fetch trains.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
  */
 
 /**
