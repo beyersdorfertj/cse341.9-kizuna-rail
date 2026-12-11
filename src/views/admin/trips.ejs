@@ -99,6 +99,12 @@
     </section>
 </section>
 
+<div class="pagination-controls" id="pagination-controls" hidden>
+    <button id="prev-page">Prev</button>
+    <span id="page-info"></span>
+    <button id="next-page">Next</button>
+</div>
+
 <script id="trip-admin-schedule-data" type="application/json"><%- JSON.stringify(schedules).replace(/</g, '\\u003c') %></script>
 
 <%- include('../partials/footer') %>
